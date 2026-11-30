@@ -348,4 +348,38 @@ check(dlg2.upd_icon.text == "✅" and dlg2.upd_open.hidden is True and dlg2.apt_
 dlg2._show({"ok": False, "latest": None, "url": None, "newer": False, "error": "offline"})
 check(dlg2.upd_icon.text == "❗" and dlg2.upd_btn.sensitive is True, "offline: error icon, retry possible")
 
+# ---------- About: never taller than the screen ----------
+class FakeMon:
+    def __init__(self, h): self.h = h
+    def get_workarea(self): return types.SimpleNamespace(height=self.h)
+def display(h, primary=True):
+    return types.SimpleNamespace(get_monitor_at_window=lambda win: FakeMon(h),
+                                 get_primary_monitor=lambda: FakeMon(h) if primary else None,
+                                 get_monitor=lambda i: FakeMon(h))
+saved_display = Gdk.Display
+parent = types.SimpleNamespace(get_window=lambda: object())
+Gdk.Display = types.SimpleNamespace(get_default=lambda: display(1000))
+check(about.content_height_limit(parent) == 710 and about.content_height_limit(None) == 710, "height limit = 82% of the work area minus 110 px")
+Gdk.Display = types.SimpleNamespace(get_default=lambda: display(1000, primary=False))
+check(about.content_height_limit(None) == 710, "no primary monitor: the first monitor is used")
+Gdk.Display = types.SimpleNamespace(get_default=lambda: display(400))
+check(about.content_height_limit(parent) == 300, "tiny screens: never below 300 px")
+Gdk.Display = types.SimpleNamespace(get_default=lambda: None)
+check(about.content_height_limit(parent) == 600, "unmeasurable screen: safe fallback")
+Gdk.Display = saved_display
+
+class FakeScroller:
+    last = None
+    def __init__(self, *a, **k): self.calls = []; FakeScroller.last = self
+    def __getattr__(self, name):
+        def rec(*a): self.calls.append((name, a))
+        return rec
+Gtk.ScrolledWindow = FakeScroller
+about.content_height_limit = lambda p: 321
+about.AboutDialog(None, {}, lambda: False)
+calls = dict((name, args) for name, args in FakeScroller.last.calls)
+check(calls.get("set_max_content_height") == (321,) and calls.get("set_propagate_natural_height") == (True,) and "add" in calls,
+      "the About content sits in a scroller capped at the screen limit")
+del Gtk.ScrolledWindow
+
 print(f"\nGUI smoke OK ({n} checks) | lang={tr('Select all')}")

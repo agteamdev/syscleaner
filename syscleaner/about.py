@@ -10,7 +10,8 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import __version__, links, settings, updater  # noqa: E402
 from .i18n import _, available_languages  # noqa: E402
@@ -31,6 +32,20 @@ def open_url(url: str):
     except GLib.Error as e:
         return e.message
     return None
+
+
+def content_height_limit(parent) -> int:
+    """Tallest the scrolling part of the dialog may be: ~82% of the usable monitor height minus room for the
+    title bar and the Close button (never below 300 px). If the screen cannot be measured: 600."""
+    try:
+        display = Gdk.Display.get_default()
+        window = parent.get_window() if parent is not None else None
+        monitor = display.get_monitor_at_window(window) if window is not None else display.get_primary_monitor()
+        monitor = monitor or display.get_monitor(0)  # no primary monitor (e.g. on Wayland)
+        height = monitor.get_workarea().height
+    except Exception:  # noqa: BLE001
+        return 600
+    return max(300, int(height * 0.82) - 110)
 
 
 def update_icon(res: dict) -> str:
@@ -102,8 +117,8 @@ class AboutDialog(Gtk.Dialog):
         self.set_default_size(580, -1)
         self.connect("destroy", lambda *_a: setattr(self, "_alive", False))
         self.add_button(_("Close"), Gtk.ResponseType.CLOSE)
-        area = self.get_content_area()
-        area.set_spacing(8)
+        content = self.get_content_area()
+        area = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)  # every section; scrolls on small screens
         area.set_border_width(PAD + 8)
 
         # --- header: icon, name, version -----------------------------------
@@ -203,6 +218,14 @@ class AboutDialog(Gtk.Dialog):
         self.msg.set_no_show_all(True)
         area.pack_start(self.msg, False, False, 0)
 
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_shadow_type(Gtk.ShadowType.NONE)
+        scroller.set_propagate_natural_height(True)                      # show everything when it fits ...
+        scroller.set_max_content_height(content_height_limit(parent))    # ... and scroll when it does not
+        scroller.add(area)
+        content.pack_start(scroller, True, True, 0)
+
         self.check_updates()
 
     # ---- rows and links ----
@@ -212,7 +235,7 @@ class AboutDialog(Gtk.Dialog):
         btn.set_relief(Gtk.ReliefStyle.NONE)
         btn.set_tooltip_text(url)
         row = Gtk.Box(spacing=12)
-        row.set_border_width(6)
+        row.set_border_width(4)
         row.pack_start(Gtk.Label(label=emoji), False, False, 0)
         row.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
         row.pack_end(_dim(Gtk.Label(label=short_url(url), xalign=1)), False, False, 0)
