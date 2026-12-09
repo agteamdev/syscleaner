@@ -382,4 +382,34 @@ check(calls.get("set_max_content_height") == (321,) and calls.get("set_propagate
       "the About content sits in a scroller capped at the screen limit")
 del Gtk.ScrolledWindow
 
+# ---------- style rules: the dashed scroll indicators ----------
+class FakeProvider:
+    loaded, fail_on = [], None
+    def load_from_data(self, data):
+        text = data.decode("utf-8")
+        if FakeProvider.fail_on and FakeProvider.fail_on in text:
+            raise GErr("parse error")
+        FakeProvider.loaded.append(text)
+installed = []
+Gtk.CssProvider = FakeProvider
+Gtk.StyleContext = types.SimpleNamespace(add_provider_for_screen=lambda scr, prov, prio: installed.append(prio))
+Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION = 600
+Gdk.Screen = types.SimpleNamespace(get_default=lambda: "SCREEN")
+check(all(r.count("{") == 1 and r.rstrip().endswith("}") for r in gui.CSS_RULES), "every style rule is well-formed")
+problems = gui.install_css()
+check(problems == [] and len(FakeProvider.loaded) == len(gui.CSS_RULES) == len(installed), "each style rule is loaded as its own provider")
+check(set(installed) == {600}, "rules use the application priority, so they beat the theme")
+joined = " ".join(FakeProvider.loaded)
+check(all(f"scrolledwindow undershoot.{side}" in joined for side in ("top", "bottom", "left", "right"))
+      and "background-image: none" in joined, "the dashed scroll indicator is switched off on all four edges")
+check("treeview:focus" in joined and "notebook tab:focus" in joined and "outline-style: none" in joined, "dashed focus outlines of list, log and tabs are off")
+FakeProvider.loaded.clear(); installed.clear(); FakeProvider.fail_on = "notebook"
+problems = gui.install_css()
+check(len(problems) == 1 and "parse error" in problems[0] and len(installed) == len(gui.CSS_RULES) - 1,
+      "a rejected rule is reported and the others still apply")
+FakeProvider.fail_on = None
+Gdk.Screen = types.SimpleNamespace(get_default=lambda: None)
+check(gui.install_css() == [], "no screen: nothing to do, no crash")
+del Gtk.CssProvider, Gtk.StyleContext, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION, Gdk.Screen
+
 print(f"\nGUI smoke OK ({n} checks) | lang={tr('Select all')}")

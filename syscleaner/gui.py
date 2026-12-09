@@ -34,27 +34,38 @@ PALETTE = {
 }
 PAD = 12  # base spacing in pixels
 
-# GTK themes draw a dashed `outline` around the focused list / log. On big panels it just looks
-# like stray dashes (the selected row is already highlighted), so it is switched off for them only.
-CSS = b"""
-treeview.sc-nofocus:focus,
-textview.sc-nofocus:focus,
-textview.sc-nofocus text:focus {
-    outline-style: none;
-    outline-width: 0;
-}
-"""
+# Style fixes. Each rule is loaded as its own provider, so a selector this GTK build does not understand
+# cannot switch off the others.
+#
+# 1. Scrolled windows draw "there is more content beyond this edge" indicators in sub-nodes called `undershoot`
+#    (GTK 3.20+). Many themes (Adwaita and its relatives) paint them as a 1 px DASHED line along the edge of a
+#    scrolled list or log, which looks like stray dashes. The indicator is switched off.
+# 2. The dashed keyboard-focus `outline` of big containers (list, log, notebook tab) is switched off too; the
+#    selected row is highlighted anyway and buttons / entries keep their normal focus ring.
+CSS_RULES = [
+    "scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, "
+    "scrolledwindow undershoot.right { background-image: none; }",
+    "treeview:focus, textview:focus, textview text:focus, scrolledwindow:focus "
+    "{ outline-style: none; outline-width: 0; }",
+    "notebook:focus, notebook tab:focus, notebook header tab:focus { outline-style: none; outline-width: 0; }",
+]
 
 
-def install_css():
-    provider = Gtk.CssProvider()
-    try:
-        provider.load_from_data(CSS)
-    except GLib.Error:
-        return
+def install_css() -> list:
+    """Apply CSS_RULES to the whole application. Returns a list of problems (empty when all went well)."""
+    problems = []
     screen = Gdk.Screen.get_default()
-    if screen is not None:
+    if screen is None:
+        return problems
+    for rule in CSS_RULES:
+        provider = Gtk.CssProvider()
+        try:
+            provider.load_from_data(rule.encode("utf-8"))
+        except GLib.Error as e:
+            problems.append(f"{rule.split('{')[0].strip()[:60]}: {e.message}")
+            continue
         Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    return problems
 
 
 def themed_button(label, icon_name):
@@ -139,7 +150,6 @@ class DiskTab(Gtk.Box):
         self.store = Gtk.ListStore(str, str, int, str, bool)  # name, size, percent, path, is_dir
         tv = Gtk.TreeView(model=self.store)
         self.tv = tv
-        tv.get_style_context().add_class("sc-nofocus")
         c1 = Gtk.TreeViewColumn(_("Name"), Gtk.CellRendererText(xpad=8, ypad=4), text=0)
         c1.set_expand(True)
         tv.append_column(c1)
@@ -377,7 +387,6 @@ class HistoryTab(Gtk.Box):
         self.titles = titles  # task id -> title, for the tooltip
         self.store = Gtk.ListStore(str, str, str, str, str, str, str)  # when, source, tasks, duration, freed, result, tip
         tv = Gtk.TreeView(model=self.store)
-        tv.get_style_context().add_class("sc-nofocus")
         tv.set_tooltip_column(6)
         for i, title in enumerate((_("When"), _("Started by"), _("Tasks"), _("Duration"), _("Freed"), _("Result"))):
             col = Gtk.TreeViewColumn(title, Gtk.CellRendererText(xpad=8, ypad=4), text=i)
@@ -437,7 +446,7 @@ class HistoryTab(Gtk.Box):
 class MainWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title=f"SysCleaner {__version__}")
-        install_css()
+        css_problems = install_css()
         self.cfg = settings.load()
         self._ws = settings.window_state(self.cfg)  # remembered size / position / maximized / panel split
         self._geom = {k: self._ws[k] for k in ("width", "height", "x", "y") if k in self._ws}
@@ -491,6 +500,9 @@ class MainWindow(Gtk.Window):
         self.apply_theme()
         for w in self.warnings:
             self.write(f"⚠ {w}\n", "err")
+        for problem in css_problems:  # a style rule the theme engine rejected (never fatal)
+            self.write(f"⚠ CSS: {problem}\n", "err")
+            print("syscleaner: CSS:", problem, file=sys.stderr)
         if self.cfg.get("check_updates") is True:  # opt-in, switched on in the About dialog
             self.start_update_check()
 
@@ -615,7 +627,6 @@ class MainWindow(Gtk.Window):
             self.store.append(parents[t.group], [t.default and ok, label, t.id, ok, RISK[t.risk], ""])
 
         tv = Gtk.TreeView(model=self.store)
-        tv.get_style_context().add_class("sc-nofocus")
         self.tree = tv
         tv.set_headers_visible(False)
         tv.set_enable_tree_lines(False)
@@ -649,7 +660,6 @@ class MainWindow(Gtk.Window):
         right.pack_start(self.total_lbl, False, False, 0)
         right.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
         self.log = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR)
-        self.log.get_style_context().add_class("sc-nofocus")
         self.log.set_left_margin(PAD)
         self.log.set_right_margin(PAD)
         self.log.set_top_margin(PAD)
