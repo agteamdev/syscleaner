@@ -322,6 +322,9 @@ tasks:
   opera_cache:
     title: Кэш Opera
     desc: Удаляет папку кэша Opera (~/.cache/opera). Профиль лежит в ~/.config и не затрагивается.
+  ladybird_cache:
+    title: Кэш браузера Ladybird
+    desc: Удаляет папку кэша Ladybird (~/.cache/Ladybird). Профили, cookies, история и настройки лежат в ~/.local/share/Ladybird и ~/.config/Ladybird и не затрагиваются; страницы один раз загрузятся чуть медленнее.
   pnpm_store:
     title: Хранилище pnpm (неиспользуемые пакеты)
     desc: 'pnpm store prune: удаляет только пакеты, которые не использует ни один проект на этом компьютере. Это рекомендуемый способ, удалять хранилище целиком не стоит.'

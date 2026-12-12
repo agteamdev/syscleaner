@@ -13,7 +13,7 @@ Pick tasks with checkboxes, read what each one does and how risky it is, preview
 ## Features
 
 - **System and package cleanup**: APT, Snap, DNF, Pacman and Zypper caches, old kernels, logs, crash reports, core dumps, Flatpak, thumbnails, trash.
-- **Browsers**: Firefox, Chrome, Chromium, Edge, Brave, Vivaldi and Opera (regular, Snap and Flatpak installs). Only caches are removed, never profiles, passwords or bookmarks, and a running browser is skipped.
+- **Browsers**: Firefox, Chrome, Chromium, Edge, Brave, Vivaldi, Opera and Ladybird (including their Snap and Flatpak installs where those exist). Only caches are removed, never profiles, passwords or bookmarks, and a running browser is skipped.
 - **Developer tools**: npm, pip, pnpm, Yarn, Cargo, Gradle, Go and Docker.
 - **Only what applies to your system is shown**: missing browsers, package managers and tools are hidden.
 - **Tasks with explanations and risk levels**: 🟢 safe · 🟡 caution · 🔴 dangerous (dangerous tasks ask for confirmation).

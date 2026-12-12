@@ -455,6 +455,27 @@ tasks:
       if running opera; then echo "Opera is running: it will be skipped until you close it."; else echo "Opera is not running."; fi
     estimate: sz ~/.cache/opera*
 
+  - id: ladybird_cache
+    group: browsers
+    title: "Ladybird cache"
+    desc: >-
+      Deletes Ladybird's cache folder (~/.cache/Ladybird). Profiles, cookies, history and settings
+      live in ~/.local/share/Ladybird and ~/.config/Ladybird and are not touched; pages load a bit
+      slower once.
+    cmd: |
+      if running Ladybird ladybird; then
+        echo "Ladybird is running: close it and run this task again (skipped)."
+      else
+        rm -rf ~/.cache/Ladybird
+        echo ok
+      fi
+    risk: caution
+    requires_path: ["~/.cache/Ladybird"]
+    hide_missing: true
+    preview: |
+      if running Ladybird ladybird; then echo "Ladybird is running: it will be skipped until you close it."; else echo "Ladybird is not running."; fi
+    estimate: sz ~/.cache/Ladybird
+
   # ═════════════ DEVELOPER TOOLS & CONTAINERS (shown only if the tool is installed) ═════════════
   - id: npm
     group: dev

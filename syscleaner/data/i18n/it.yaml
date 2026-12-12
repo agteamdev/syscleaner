@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Cache di Opera
     desc: Elimina la cartella della cache di Opera (~/.cache/opera). Il profilo si trova in ~/.config e non viene toccato.
+  ladybird_cache:
+    title: Cache del browser Ladybird
+    desc: Elimina la cartella della cache di Ladybird (~/.cache/Ladybird). Profili, cookie, cronologia e impostazioni si trovano in ~/.local/share/Ladybird e ~/.config/Ladybird e non vengono toccati; le pagine si caricheranno un po’ più lentamente una volta.
   npm:
     title: Cache di npm
     desc: npm cache clean --force.

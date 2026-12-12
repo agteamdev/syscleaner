@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Cache do Opera
     desc: Exclui a pasta de cache do Opera (~/.cache/opera). O perfil fica em ~/.config e não é tocado.
+  ladybird_cache:
+    title: Cache do navegador Ladybird
+    desc: Exclui a pasta de cache do Ladybird (~/.cache/Ladybird). Perfis, cookies, histórico e configurações ficam em ~/.local/share/Ladybird e ~/.config/Ladybird e não são tocados; as páginas carregarão um pouco mais devagar uma vez.
   npm:
     title: Cache do npm
     desc: npm cache clean --force.

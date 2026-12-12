@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Кеш Opera
     desc: Видаляє теку кешу Opera (~/.cache/opera). Профіль лежить у ~/.config і не зачіпається.
+  ladybird_cache:
+    title: Кеш браузера Ladybird
+    desc: Видаляє теку кешу Ladybird (~/.cache/Ladybird). Профілі, cookies, історія та налаштування лежать у ~/.local/share/Ladybird і ~/.config/Ladybird і не зачіпаються; сторінки один раз завантажаться трохи повільніше.
   npm:
     title: Кеш npm
     desc: npm cache clean --force.

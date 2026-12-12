@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Pamięć podręczna Opery
     desc: Usuwa folder pamięci podręcznej Opery (~/.cache/opera). Profil leży w ~/.config i nie jest ruszany.
+  ladybird_cache:
+    title: Pamięć podręczna przeglądarki Ladybird
+    desc: Usuwa folder pamięci podręcznej Ladybird (~/.cache/Ladybird). Profile, ciasteczka, historia i ustawienia leżą w ~/.local/share/Ladybird i ~/.config/Ladybird i nie są ruszane; strony załadują się raz nieco wolniej.
   npm:
     title: Pamięć podręczna npm
     desc: npm cache clean --force.

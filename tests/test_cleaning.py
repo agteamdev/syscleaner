@@ -102,10 +102,29 @@ class CleaningTests(unittest.TestCase):
         self.assertNotIn("skipped", out)
         self.assertFalse(self.exists(".cache/mozilla/firefox/abc.default/cache2"))
 
+    def test_ladybird_cache_goes_but_profiles_and_settings_stay(self):
+        mk(self.home, ".cache/Ladybird/Profiles/Default/Cache/entry", 120_000)
+        mk(self.home, ".cache/Ladybird/Cache/old-shared-entry", 40_000)                 # layout of older builds
+        for keep in (".local/share/Ladybird/Profiles/Default/cookies.db", ".local/share/Ladybird/Profiles/Default/history.db",
+                     ".config/Ladybird/Profiles/Default/settings.json"):
+            mk(self.home, keep, 10)
+        est = [int(EST_RE.match(l).group(2)) for l in self.run_tasks(["ladybird_cache"], True).splitlines() if EST_RE.match(l)]
+        self.assertGreaterEqual(est[0], 160_000)
+        self.assertTrue(self.exists(".cache/Ladybird/Profiles/Default/Cache/entry"), "a dry run must not delete anything")
+        out = self.run_tasks(["ladybird_cache"], False, running="Ladybird")              # the main process is called "Ladybird"
+        self.assertIn("skipped", out)
+        self.assertTrue(self.exists(".cache/Ladybird/Profiles/Default/Cache/entry"))
+        out = self.run_tasks(["ladybird_cache"], False)
+        self.assertNotIn("skipped", out)
+        self.assertFalse(self.exists(".cache/Ladybird"))
+        for keep in (".local/share/Ladybird/Profiles/Default/cookies.db", ".local/share/Ladybird/Profiles/Default/history.db",
+                     ".config/Ladybird/Profiles/Default/settings.json"):
+            self.assertTrue(self.exists(keep), f"must survive: {keep}")
+
     def test_every_browser_guard_knows_its_process_names(self):
         for task, proc in (("chrome_cache", "chrome"), ("chromium_cache", "chromium"), ("edge_cache", "msedge"),
                            ("brave", "brave"), ("vivaldi_cache", "vivaldi-bin"), ("opera_cache", "opera"),
-                           ("firefox_cache", "firefox-esr")):
+                           ("firefox_cache", "firefox-esr"), ("ladybird_cache", "Ladybird"), ("ladybird_cache", "ladybird")):
             out = self.run_tasks([task], False, running=proc)
             self.assertIn("skipped", out, f"{task} must stop while {proc} runs")
 

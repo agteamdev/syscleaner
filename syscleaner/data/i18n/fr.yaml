@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Cache d’Opera
     desc: Supprime le dossier de cache d’Opera (~/.cache/opera). Le profil se trouve dans ~/.config et n’est pas touché.
+  ladybird_cache:
+    title: Cache du navigateur Ladybird
+    desc: Supprime le dossier de cache de Ladybird (~/.cache/Ladybird). Les profils, cookies, l’historique et les réglages se trouvent dans ~/.local/share/Ladybird et ~/.config/Ladybird et ne sont pas touchés ; les pages se chargeront un peu plus lentement une fois.
   npm:
     title: Cache npm
     desc: npm cache clean --force.

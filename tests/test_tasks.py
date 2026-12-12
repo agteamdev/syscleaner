@@ -62,6 +62,10 @@ class BuiltinTaskTests(unittest.TestCase):
                 self.assertFalse(T.available(fx))
                 Path(home, ".cache/mozilla/firefox/abc.default/cache2").mkdir(parents=True)
                 self.assertTrue(T.available(fx))
+                lb = next(t for t in self.tasks if t.id == "ladybird_cache")      # shown only when Ladybird left a cache
+                self.assertFalse(T.available(lb))
+                Path(home, ".cache/Ladybird").mkdir(parents=True)
+                self.assertTrue(T.available(lb) and lb.hide_missing)
 
 
 class CustomTaskTests(unittest.TestCase):

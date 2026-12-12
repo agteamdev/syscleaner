@@ -265,6 +265,9 @@ tasks:
   opera_cache:
     title: Opera-Cache
     desc: Löscht den Cache-Ordner von Opera (~/.cache/opera). Das Profil liegt in ~/.config und bleibt unberührt.
+  ladybird_cache:
+    title: Ladybird-Browser-Cache
+    desc: Löscht den Cache-Ordner von Ladybird (~/.cache/Ladybird). Profile, Cookies, Verlauf und Einstellungen liegen in ~/.local/share/Ladybird und ~/.config/Ladybird und bleiben unberührt; Seiten laden einmalig etwas langsamer.
   npm:
     title: npm-Cache
     desc: npm cache clean --force.
