@@ -8,9 +8,9 @@ check:
 test:
 	python3 -m unittest discover -s tests
 deb:
-	./packaging/build_deb.sh
+	bash packaging/build_deb.sh
 appimage:
-	./packaging/build_appimage.sh
+	bash packaging/build_appimage.sh
 clean:
 	rm -rf build dist
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
