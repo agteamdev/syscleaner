@@ -17,11 +17,13 @@ Pick tasks with checkboxes, read what each one does and how risky it is, preview
 - **Developer tools**: npm, pip, pnpm, Yarn, Cargo, Gradle, Go and Docker.
 - **Only what applies to your system is shown**: missing browsers, package managers and tools are hidden.
 - **Tasks with explanations and risk levels**: 🟢 safe · 🟡 caution · 🔴 dangerous (dangerous tasks ask for confirmation).
-- **Preview (dry-run)**: deletes nothing; shows what would be affected and a size estimate per task and in total.
+- **Preview (dry-run)**: deletes nothing; shows what would be affected and a size estimate per task and in total. A task whose size cannot be determined shows *n/a* (never a misleading 0) and is counted separately.
 - **Live log** of every command, plus a "freed space" summary, and a **run history** (manual, scheduled and command-line runs).
 - **Progress** with percent and elapsed time (00:00:00) while scanning and cleaning.
 - **Disk tab**: ncdu-style browser with *Open in file manager*, *Copy path* and *Move to trash*; double-click to drill down, bars show the share of the parent folder, optional scan as root.
 - **Scheduling** via systemd timer (daily / weekly / monthly) with *Run now* and the last run's result; logs: `journalctl -u syscleaner`.
+- **Notification** when a scheduled run finishes (needs `notify-send`, package `libnotify-bin`; there is a *Test notification* button).
+- **Report export**: a plain-text report (system, disk before/after, run history, optionally this session's log) for bug reports or your own records.
 - **Tasks in YAML**: add your own without changing the code.
 - **One password prompt** for all root tasks (polkit / `pkexec`), and a confirmation with a size estimate before anything runs.
 - **Follows your system**: light/dark theme and language (English, Russian, Ukrainian, Italian, German, Spanish, French, Polish and Portuguese included), with a manual language choice.
@@ -74,6 +76,7 @@ Start **SysCleaner** from the application menu, or from a terminal:
 ```bash
 syscleaner                                           # GUI
 syscleaner --list                                    # list tasks
+syscleaner --report                                  # print a report (system, disk, run history); --report FILE saves it
 syscleaner --headless --dry-run --tasks tmp,thumbs   # preview without a GUI
 sudo syscleaner --headless --tasks apt_clean,tmp --user "$USER"
 ```

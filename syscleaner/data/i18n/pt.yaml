@@ -177,6 +177,26 @@ ui:
   APT repository: Repositório APT
   Preferences: Preferências
   'Installed via APT? Update with: sudo apt update && sudo apt upgrade': 'Instalado via APT? Atualize com: sudo apt update && sudo apt upgrade'
+  'Could not save the report: {err}': 'Não foi possível salvar o relatório: {err}'
+  'Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate': 'Espaço estimado a liberar com a seleção: <b>{size}</b> (aproximado), sem estimativa: {n}'
+  Export report…: Exportar relatório…
+  Freed about {size} ({count} tasks, {elapsed}).: Cerca de {size} liberados ({count} tarefas, {elapsed}).
+  Include the log of this session (may contain file names): Incluir o registro desta sessão (pode conter nomes de arquivos)
+  Notification sent.: Notificação enviada.
+  Notify me when a scheduled run finishes: Avisar-me quando uma execução agendada terminar
+  'Report saved: {path}': 'Relatório salvo: {path}'
+  Save: Salvar
+  Save report: Salvar relatório
+  'Some tasks failed. Details: journalctl -u syscleaner': 'Algumas tarefas falharam. Detalhes: journalctl -u syscleaner'
+  'SysCleaner: scheduled cleanup finished': 'SysCleaner: limpeza agendada concluída'
+  'SysCleaner: scheduled cleanup had problems': 'SysCleaner: limpeza agendada com problemas'
+  Test notification: Testar notificação
+  The notification could not be shown.: Não foi possível mostrar a notificação.
+  The user was not found.: Usuário não encontrado.
+  There is no logged-in desktop session to notify.: Não há sessão de área de trabalho aberta para notificar.
+  This is how the notification will look.: Assim ficará a notificação.
+  notify-send is not installed (package libnotify-bin).: notify-send não está instalado (pacote libnotify-bin).
+  '{n} of the selected tasks have no size estimate.': '{n} das tarefas selecionadas não têm estimativa de tamanho.'
 groups:
   clean: 🧹 Sistema e pacotes
   browsers: 🌐 Navegadores

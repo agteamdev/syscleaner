@@ -6,7 +6,7 @@ import unittest
 
 from tests import helpers
 from syscleaner.runner import BEGIN_RE, EST_RE, PRELUDE, build_script, fmt_duration, fmt_size
-from syscleaner.tasks import load
+from syscleaner.tasks import Task, load
 
 
 class FormatTests(unittest.TestCase):
@@ -47,6 +47,31 @@ class ScriptTests(unittest.TestCase):
                                env=dict(os.environ, HOME=home))
         self.assertNotIn("@@BEGIN", r.stdout)
         self.assertIn("▶", r.stdout)
+
+
+class EstimateTests(unittest.TestCase):
+    """A number is the estimate; no output + clean exit = nothing to free (0); garbage or failure = unknown, never 0."""
+
+    def estimate(self, cmd):
+        task = Task(id="e", group="clean", title="E", desc="", cmd="true", estimate=cmd)
+        out = subprocess.run(["bash", "-c", build_script([task], True)], capture_output=True, text=True).stdout
+        return [EST_RE.match(l).group(2) for l in out.splitlines() if EST_RE.match(l)][0]
+
+    def test_a_number_is_the_estimate(self):
+        self.assertEqual(self.estimate("echo 123"), "123")
+        self.assertEqual(self.estimate("echo noise; echo 42"), "42")           # the last line counts
+
+    def test_nothing_to_free_is_zero(self):
+        self.assertEqual(self.estimate("true"), "0")
+
+    def test_garbage_or_a_failed_command_is_unknown(self):
+        for cmd in ("echo abc", "echo 12abc", "false", "nonexistent-command-xyz"):
+            self.assertEqual(self.estimate(cmd), "-", cmd)
+
+    def test_tasks_without_an_estimate_are_unknown(self):
+        task = Task(id="n", group="clean", title="N", desc="", cmd="true")
+        out = subprocess.run(["bash", "-c", build_script([task], True)], capture_output=True, text=True).stdout
+        self.assertIn("@@EST n -", out)
 
 
 @unittest.skipUnless(shutil.which("ps"), "needs procps")

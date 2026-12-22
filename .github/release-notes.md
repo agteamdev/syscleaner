@@ -11,6 +11,8 @@ SysCleaner is a graphical cleanup and diagnostics tool for Linux Mint, Debian an
 - Live log with a summary of freed space, plus a run history (manual, scheduled and command-line runs)
 - Disk tab: ncdu-style browser with scan progress, drill-down, an optional scan as root, and actions: open in file manager, copy path, move to trash
 - Scheduling with a systemd timer (daily, weekly, monthly) with "Run now" and the result of the last run; logs via `journalctl -u syscleaner`
+- Desktop notification when a scheduled run finishes (needs `notify-send`, package `libnotify-bin`)
+- Report export (system, disk before/after, run history, optional session log) from the History tab or `syscleaner --report`
 - Your own tasks in YAML (`~/.config/syscleaner/tasks.d/`), no code changes needed
 - Follows the system light/dark theme and language (English, Russian, Ukrainian, Italian, German, Spanish, French, Polish and Portuguese included); the language can also be chosen manually
 - Remembers the window size, position and panel split between runs
@@ -19,6 +21,14 @@ SysCleaner is a graphical cleanup and diagnostics tool for Linux Mint, Debian an
 - A confirmation with a size estimate before every run; your own root tasks are marked and always confirmed
 - One password prompt per run (polkit / pkexec)
 - CLI / headless mode: `syscleaner --list`, `syscleaner --headless --dry-run --tasks tmp,thumbs`
+
+## What's new
+
+- Export a report of your system, disk space and run history (History tab, or `syscleaner --report` in a terminal)
+- A notification appears when a scheduled run finishes; the schedule dialog has a "Test notification" button
+- Size estimates are honest: when a size cannot be determined the task shows n/a instead of 0, and the total tells how many selected tasks have no estimate
+- The history now remembers the free space before and after every run
+- A scheduled run no longer fails with a traceback if the user named in the schedule has been deleted
 
 SysCleaner deliberately does not run `rm -rf /tmp/*`, `rm -rf ~/.cache/*`, `docker system prune -a --volumes`, manual kernel removal or log truncation.
 

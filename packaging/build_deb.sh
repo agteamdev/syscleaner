@@ -31,7 +31,7 @@ Section: utils
 Priority: optional
 Architecture: all
 Depends: python3, python3-gi, gir1.2-gtk-3.0, python3-yaml, policykit-1 | pkexec
-Recommends: deborphan
+Recommends: deborphan, libnotify-bin
 Maintainer: AG TEAM DEV
 Homepage: https://github.com/agteamdev/syscleaner
 Description: GUI cleanup and diagnostics for Linux Mint / Debian

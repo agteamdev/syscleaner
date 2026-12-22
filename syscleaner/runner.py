@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 
-from . import history
+from . import history, notify
 from .i18n import _
 from .tasks import Task, available
 
@@ -51,9 +51,12 @@ def build_script(tasks, dry: bool = False, offset: int = 0, total: int = 0) -> s
             if t.preview:
                 parts.append(f"( {t.preview}\n) 2>&1 | head -60")
             if t.estimate:
+                # A number is the estimate. No output at all and a clean exit means "nothing to free" (0).
+                # Anything else (garbage, or a failed command) is "unknown" (-), never a misleading 0.
                 parts.append(
-                    f'e=$( ( {t.estimate}\n) 2>/dev/null | tail -1 ); '
-                    f'case "$e" in (""|*[!0-9]*) e=0;; esac; echo "@@EST {t.id} $e"')
+                    f'out=$( ( {t.estimate}\n) 2>/dev/null ); rc=$?; e=$(printf "%s\\n" "$out" | tail -1)\n'
+                    f'case "$e" in (""|*[!0-9]*) if [ -z "$e" ] && [ $rc -eq 0 ]; then e=0; else e=-; fi;; esac\n'
+                    f'echo "@@EST {t.id} $e"')
             else:
                 parts.append(f'echo "@@EST {t.id} -"')
         else:
@@ -87,7 +90,7 @@ def user_argv(script: str, user: str):
     return ["runuser", "-u", user, "--", "env", f"HOME={home}", "bash", "-c", script]
 
 
-def headless(ids, user: str, tasks, dry: bool = False, source: str = "cli") -> int:
+def headless(ids, user: str, tasks, dry: bool = False, source: str = "cli", notify_user: bool = False) -> int:
     """Run without a GUI (systemd timer / CLI). Tasks with risk=danger are never executed."""
     by = {t.id: t for t in tasks}
     sel: list[Task] = []
@@ -113,6 +116,7 @@ def headless(ids, user: str, tasks, dry: bool = False, source: str = "cli") -> i
 
     free0 = shutil.disk_usage("/").free
     t0 = time.monotonic()
+    seconds = 0.0
     r = Runner()
     rc_all = 0
     root_t = [t for t in sel if t.root]
@@ -123,18 +127,30 @@ def headless(ids, user: str, tasks, dry: bool = False, source: str = "cli") -> i
         else:
             print("! root tasks skipped: run as root (sudo)")
     if user_t:
-        rc_all |= r.stream(user_argv(build_script(user_t, dry, len(root_t), len(sel)), user), out)
+        try:
+            argv = user_argv(build_script(user_t, dry, len(root_t), len(sel)), user)
+        except KeyError:  # the user named in the schedule no longer exists: skip, do not crash the service
+            print(f"! user {user!r} not found: user-level tasks skipped")
+            rc_all |= 1
+        else:
+            rc_all |= r.stream(argv, out)
     if not dry:
-        freed = max(0, shutil.disk_usage("/").free - free0)
+        free1 = shutil.disk_usage("/").free
+        freed, seconds = max(0, free1 - free0), time.monotonic() - t0
         print(f"\nTotal freed: {fmt_size(freed)}")
         if sel:
-            _record_history(source, user, sel, freed, time.monotonic() - t0, rc_all == 0)
+            _record_history(source, user, sel, freed, seconds, rc_all == 0, free0, free1)
+            if notify_user and source == "schedule":
+                title, body = notify.scheduled_message(rc_all == 0, freed, len(sel), seconds)
+                why = notify.send(title, body, user)
+                print("notification: " + ("sent" if not why else f"not shown ({why})"))
     return 1 if rc_all else 0
 
 
-def _record_history(source, user, sel, freed, seconds, ok) -> None:
+def _record_history(source, user, sel, freed, seconds, ok, free_before=None, free_after=None) -> None:
     """Append the run to the history of `user` (root hands the file over to that user)."""
-    rec = history.make_record(source, [t.id for t in sel], freed, seconds, ok)
+    rec = history.make_record(source, [t.id for t in sel], freed, seconds, ok,
+                              free_before=free_before, free_after=free_after)
     try:
         if os.geteuid() == 0:
             pw = pwd.getpwnam(user)

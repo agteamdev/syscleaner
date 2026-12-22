@@ -177,6 +177,26 @@ ui:
   APT repository: Repozytorium APT
   Preferences: Preferencje
   'Installed via APT? Update with: sudo apt update && sudo apt upgrade': 'Zainstalowano przez APT? Zaktualizuj poleceniem: sudo apt update && sudo apt upgrade'
+  'Could not save the report: {err}': 'Nie udało się zapisać raportu: {err}'
+  'Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate': 'Szacowane zwolnione miejsce dla zaznaczenia: <b>{size}</b> (w przybliżeniu), bez oszacowania: {n}'
+  Export report…: Eksportuj raport…
+  Freed about {size} ({count} tasks, {elapsed}).: 'Zwolniono około {size} (zadań: {count}, {elapsed}).'
+  Include the log of this session (may contain file names): Dołącz dziennik tej sesji (może zawierać nazwy plików)
+  Notification sent.: Powiadomienie wysłane.
+  Notify me when a scheduled run finishes: Powiadom mnie, gdy zaplanowane uruchomienie się zakończy
+  'Report saved: {path}': 'Zapisano raport: {path}'
+  Save: Zapisz
+  Save report: Zapisz raport
+  'Some tasks failed. Details: journalctl -u syscleaner': 'Część zadań zakończyła się błędem. Szczegóły: journalctl -u syscleaner'
+  'SysCleaner: scheduled cleanup finished': 'SysCleaner: zaplanowane czyszczenie zakończone'
+  'SysCleaner: scheduled cleanup had problems': 'SysCleaner: zaplanowane czyszczenie z problemami'
+  Test notification: Wypróbuj powiadomienie
+  The notification could not be shown.: Nie udało się wyświetlić powiadomienia.
+  The user was not found.: Nie znaleziono użytkownika.
+  There is no logged-in desktop session to notify.: Brak otwartej sesji pulpitu, której można pokazać powiadomienie.
+  This is how the notification will look.: Tak będzie wyglądać powiadomienie.
+  notify-send is not installed (package libnotify-bin).: notify-send nie jest zainstalowany (pakiet libnotify-bin).
+  '{n} of the selected tasks have no size estimate.': Dla {n} z wybranych zadań nie ma oszacowania rozmiaru.
 groups:
   clean: 🧹 System i pakiety
   browsers: 🌐 Przeglądarki

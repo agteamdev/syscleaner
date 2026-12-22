@@ -20,11 +20,16 @@ def path(home=None) -> Path:
     return base / "syscleaner" / "history.jsonl"
 
 
-def make_record(source: str, task_ids, freed, seconds, ok: bool, stopped: bool = False) -> dict:
-    """source: "gui" | "schedule" | "cli". `freed` is the growth of free space on / during the run."""
-    return {"ts": datetime.now().astimezone().isoformat(timespec="seconds"), "source": source,
-            "tasks": list(task_ids), "freed": max(0, int(freed)), "seconds": max(0, int(seconds)),
-            "ok": bool(ok) and not stopped, "stopped": bool(stopped)}
+def make_record(source: str, task_ids, freed, seconds, ok: bool, stopped: bool = False,
+                free_before=None, free_after=None) -> dict:
+    """source: "gui" | "schedule" | "cli". `freed` is the growth of free space on / during the run;
+    free_before / free_after (bytes) are the free space at the start and at the end, when known."""
+    rec = {"ts": datetime.now().astimezone().isoformat(timespec="seconds"), "source": source,
+           "tasks": list(task_ids), "freed": max(0, int(freed)), "seconds": max(0, int(seconds)),
+           "ok": bool(ok) and not stopped, "stopped": bool(stopped)}
+    if free_before is not None and free_after is not None:
+        rec["free_before"], rec["free_after"] = int(free_before), int(free_after)
+    return rec
 
 
 def _trim(p: Path) -> None:
@@ -54,9 +59,14 @@ def add(record: dict, home=None, owner=None) -> bool:
         return False
 
 
+def _int_or_none(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+
+
 def _clean(r: dict) -> dict:
     tasks = r.get("tasks")
-    return {"ts": r["ts"], "source": str(r.get("source") or "gui"),
+    return {"free_before": _int_or_none(r.get("free_before")), "free_after": _int_or_none(r.get("free_after")),
+            "ts": r["ts"], "source": str(r.get("source") or "gui"),
             "tasks": [str(t) for t in tasks] if isinstance(tasks, list) else [],
             "freed": r["freed"] if isinstance(r.get("freed"), int) and not isinstance(r.get("freed"), bool) else 0,
             "seconds": r["seconds"] if isinstance(r.get("seconds"), int) and not isinstance(r.get("seconds"), bool) else 0,

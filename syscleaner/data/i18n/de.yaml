@@ -177,6 +177,26 @@ ui:
   APT repository: APT-Repository
   Preferences: Einstellungen
   'Installed via APT? Update with: sudo apt update && sudo apt upgrade': 'Über APT installiert? Aktualisieren mit: sudo apt update && sudo apt upgrade'
+  'Could not save the report: {err}': 'Der Bericht konnte nicht gespeichert werden: {err}'
+  'Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate': 'Geschätzt freiwerdender Platz für die Auswahl: <b>{size}</b> (ungefähr), ohne Schätzung: {n}'
+  Export report…: Bericht exportieren …
+  Freed about {size} ({count} tasks, {elapsed}).: Etwa {size} freigegeben ({count} Aufgaben, {elapsed}).
+  Include the log of this session (may contain file names): Protokoll dieser Sitzung einschließen (kann Dateinamen enthalten)
+  Notification sent.: Benachrichtigung gesendet.
+  Notify me when a scheduled run finishes: Benachrichtigen, wenn ein geplanter Lauf endet
+  'Report saved: {path}': 'Bericht gespeichert: {path}'
+  Save: Speichern
+  Save report: Bericht speichern
+  'Some tasks failed. Details: journalctl -u syscleaner': 'Einige Aufgaben sind fehlgeschlagen. Details: journalctl -u syscleaner'
+  'SysCleaner: scheduled cleanup finished': 'SysCleaner: geplante Bereinigung abgeschlossen'
+  'SysCleaner: scheduled cleanup had problems': 'SysCleaner: geplante Bereinigung mit Problemen'
+  Test notification: Benachrichtigung testen
+  The notification could not be shown.: Die Benachrichtigung konnte nicht angezeigt werden.
+  The user was not found.: Der Benutzer wurde nicht gefunden.
+  There is no logged-in desktop session to notify.: Es gibt keine angemeldete Desktop-Sitzung für die Benachrichtigung.
+  This is how the notification will look.: So sieht die Benachrichtigung aus.
+  notify-send is not installed (package libnotify-bin).: notify-send ist nicht installiert (Paket libnotify-bin).
+  '{n} of the selected tasks have no size estimate.': Für {n} der ausgewählten Aufgaben gibt es keine Größenschätzung.
 groups:
   clean: 🧹 System und Pakete
   browsers: 🌐 Browser

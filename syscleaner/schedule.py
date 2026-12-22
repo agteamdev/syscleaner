@@ -32,9 +32,14 @@ def exec_start() -> str:
     return f"/usr/bin/env PYTHONPATH={shlex.quote(str(parent))} python3 -m syscleaner"
 
 
-def install_script(ids, freq_label: str, hhmm: str, user: str) -> str:
+LANG_RE = re.compile(r"^[A-Za-z]{2,3}(_[A-Za-z]{2,4})?$")
+
+
+def install_script(ids, freq_label: str, hhmm: str, user: str, notify: bool = False, lang: str = "") -> str:
+    """lang: the GUI language; the root-run job gets it so notifications speak the user's language."""
     cal = FREQS[freq_label].format(t=hhmm)
-    conf = json.dumps({"user": user, "tasks": list(ids)}, ensure_ascii=False, indent=2)
+    conf = json.dumps({"user": user, "tasks": list(ids), "notify": bool(notify)}, ensure_ascii=False, indent=2)
+    env_line = f"Environment=SYSCLEANER_LANG={lang}\n" if LANG_RE.match(lang or "") else ""
     return f"""set -e
 mkdir -p {CONF_DIR}
 cat > {CONF_DIR}/schedule.json <<'SYSCLEANER_EOF'
@@ -46,7 +51,7 @@ Description=SysCleaner: scheduled cleanup
 
 [Service]
 Type=oneshot
-ExecStart={exec_start()} --headless --config {CONF_DIR}/schedule.json
+{env_line}ExecStart={exec_start()} --headless --config {CONF_DIR}/schedule.json
 Nice=19
 IOSchedulingClass=idle
 SYSCLEANER_EOF

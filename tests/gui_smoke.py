@@ -92,7 +92,7 @@ class Rec:
 
 
 Gtk, Pango, Gdk, Gio = Mod(), Mod(), Mod(), Mod()
-Gtk.ResponseType = types.SimpleNamespace(OK=-5, CANCEL=-6, CLOSE=-7)
+Gtk.ResponseType = types.SimpleNamespace(OK=-5, CANCEL=-6, CLOSE=-7, ACCEPT=-3)
 Gtk.ButtonsType = types.SimpleNamespace(NONE=0, OK=1, OK_CANCEL=3)
 Gtk.MessageType = types.SimpleNamespace(INFO=0, WARNING=1, QUESTION=2, ERROR=3)
 Gtk.MessageDialog = FakeDialog
@@ -411,5 +411,79 @@ FakeProvider.fail_on = None
 Gdk.Screen = types.SimpleNamespace(get_default=lambda: None)
 check(gui.install_css() == [], "no screen: nothing to do, no crash")
 del Gtk.CssProvider, Gtk.StyleContext, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION, Gdk.Screen
+
+# ---------- honest size estimates ----------
+w3 = gui.MainWindow()
+w3.estimates = {"thumbs": 5000, "docker_img": None}
+w3.total_lbl = Rec()
+w3.sel_ids = lambda: ["thumbs", "docker_img", "est"]          # "est" is a read-only inspection task: never counted
+check(w3.without_estimate(["thumbs", "docker_img", "est"]) == 1, "tasks without an estimate are counted (inspection tasks are not)")
+w3.update_total()
+check(w3.total_lbl.text == tr("Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate").format(
+    size=fmt_size(5000), n=1), "total shows how many selected tasks have no estimate")
+w3.sel_ids = lambda: ["thumbs"]; w3.update_total()
+check(w3.total_lbl.text == tr("Estimated to free for the selection: <b>{size}</b> (approximate)").format(size=fmt_size(5000)),
+      "no extra note when every selected task has an estimate")
+FakeDialog.next_response = OK
+w3.confirm_run([by["thumbs"], by["docker_img"]], False)
+check(tr("{n} of the selected tasks have no size estimate.").format(n=1) in FakeDialog.last.secondary, "confirmation mentions tasks without an estimate")
+
+# ---------- history keeps free space before / after ----------
+history.clear()
+w3.free_before = 123; w3._rc_bad = False; w3.runner.stopped = False
+w3._run = {"gen": 5, "active": True, "t0": time.monotonic(), "idx": 1, "total": 1, "title": "", "ids": ["thumbs"]}
+w3.finish(False)
+rec = history.load()[-1]
+check(rec["free_before"] == 123 and isinstance(rec["free_after"], int), "a GUI run records free space before and after")
+
+# ---------- export report ----------
+class FakeChooser:
+    answer, filename, last = -3, None, None
+    def __init__(self, **kw): self.kw = kw; FakeChooser.last = self
+    def add_button(self, label, resp): return Btn()
+    def set_do_overwrite_confirmation(self, v): self.overwrite = v
+    def set_current_name(self, name): self.name = name
+    def set_extra_widget(self, widget): self.extra = widget
+    def run(self): return FakeChooser.answer
+    def get_filename(self): return FakeChooser.filename
+    def destroy(self): pass
+class FakeCheck:
+    active = False
+    def __init__(self, **kw): pass
+    def show(self): pass
+    def get_active(self): return FakeCheck.active
+class FakeBuf:
+    def get_start_iter(self): return 0
+    def get_end_iter(self): return 1
+    def get_text(self, a, b, hidden): return "LOG LINE"
+Gtk.FileChooserDialog, Gtk.FileChooserAction, Gtk.CheckButton = FakeChooser, types.SimpleNamespace(SAVE=1), FakeCheck
+w3.log = types.SimpleNamespace(get_buffer=lambda: FakeBuf())
+written = []; w3.write = lambda text, tag=None: written.append(text)
+target = os.path.join(BASE, "report.txt")
+FakeChooser.answer, FakeChooser.filename, FakeCheck.active = Gtk.ResponseType.ACCEPT, target, False
+w3.export_report()
+text = open(target, encoding="utf-8").read()
+check("SysCleaner report" in text and "LOG LINE" not in text, "report is saved without the log by default")
+check(FakeChooser.last.name.startswith("syscleaner-report-") and FakeChooser.last.name.endswith(".txt") and FakeChooser.last.overwrite is True,
+      "suggested file name is dated and overwriting asks first")
+check(any("report.txt" in line for line in written), "the log says where the report went")
+FakeCheck.active = True; w3.export_report()
+text = open(target, encoding="utf-8").read()
+check("Log of this session" in text and "LOG LINE" in text, "the session log is included only when ticked")
+os.remove(target); FakeChooser.answer = Gtk.ResponseType.CANCEL; w3.export_report()
+check(not os.path.exists(target), "Cancel writes nothing")
+FakeChooser.answer, FakeChooser.filename = Gtk.ResponseType.ACCEPT, "/nonexistent-dir-xyz/r.txt"; FakeDialog.last = None
+w3.export_report()
+check(FakeDialog.last is not None and FakeDialog.last.kw["text"].startswith(tr("Could not save the report: {err}").split("{err}")[0]),
+      "a write error is shown, not raised")
+del Gtk.FileChooserDialog, Gtk.FileChooserAction, Gtk.CheckButton
+
+# ---------- test notification ----------
+real_send = gui.notify.send
+gui.notify.send = lambda title, body, user=None: ""
+check(w3.test_notification() == tr("Notification sent."), "test notification: success text")
+gui.notify.send = lambda title, body, user=None: "no_session"
+check(w3.test_notification() == gui.notify.reason_text("no_session"), "test notification: the reason is explained")
+gui.notify.send = real_send
 
 print(f"\nGUI smoke OK ({n} checks) | lang={tr('Select all')}")

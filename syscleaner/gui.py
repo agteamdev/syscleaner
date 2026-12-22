@@ -18,9 +18,9 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from . import __version__, diskscan, fileops, history, schedule, settings, updater  # noqa: E402
+from . import __version__, diskscan, fileops, history, notify, report, schedule, settings, updater  # noqa: E402
 from .about import RESTART, AboutDialog  # noqa: E402
-from .i18n import _  # noqa: E402
+from .i18n import LANG, _  # noqa: E402
 from .runner import BEGIN_RE, EST_RE, Runner, build_script, fmt_duration, fmt_size  # noqa: E402
 from .tasks import READONLY_GROUPS, available, load  # noqa: E402
 
@@ -381,10 +381,11 @@ class DiskTab(Gtk.Box):
 class HistoryTab(Gtk.Box):
     """Runs of the cleanup (manual, scheduled, command line) with duration and freed space."""
 
-    def __init__(self, titles: dict):
+    def __init__(self, titles: dict, on_export=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.set_border_width(PAD)
         self.titles = titles  # task id -> title, for the tooltip
+        self.on_export = on_export
         self.store = Gtk.ListStore(str, str, str, str, str, str, str)  # when, source, tasks, duration, freed, result, tip
         tv = Gtk.TreeView(model=self.store)
         tv.set_tooltip_column(6)
@@ -406,7 +407,10 @@ class HistoryTab(Gtk.Box):
             _("“Freed” is the growth of free space on / during a run, so it is approximate.")) + "</small>")
         self.pack_start(note, False, False, 0)
         bar = Gtk.Box(spacing=6)
-        for label, fn in ((_("Refresh"), lambda *_a: self.reload()), (_("Clear history"), self.on_clear)):
+        buttons = [(_("Refresh"), lambda *_a: self.reload()), (_("Clear history"), self.on_clear)]
+        if on_export:
+            buttons.append((_("Export report…"), lambda *_a: self.on_export()))
+        for label, fn in buttons:
             b = Gtk.Button(label=label)
             b.connect("clicked", fn)
             bar.pack_start(b, False, False, 0)
@@ -492,7 +496,7 @@ class MainWindow(Gtk.Window):
         self.disk_tab = DiskTab()
         self.nb.append_page(self._clean_tab(), Gtk.Label(label=_("🧹 Cleanup")))
         self.nb.append_page(self.disk_tab, Gtk.Label(label=_("📊 Disk")))
-        self.history_tab = HistoryTab({t.id: t.title for t in self.tasks})
+        self.history_tab = HistoryTab({t.id: t.title for t in self.tasks}, self.export_report)
         self.nb.append_page(self.history_tab, Gtk.Label(label=_("📜 History")))
         self.history_tab.reload()
         self.update_disk()
@@ -563,6 +567,31 @@ class MainWindow(Gtk.Window):
     def _on_delete(self, *_a):
         self.save_window_state()
         return False
+
+    def export_report(self):
+        """Save a plain-text report (system, disk, run history; optionally this session's log)."""
+        dlg = Gtk.FileChooserDialog(title=_("Save report"), transient_for=self, action=Gtk.FileChooserAction.SAVE)
+        dlg.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        dlg.add_button(_("Save"), Gtk.ResponseType.ACCEPT)
+        dlg.set_do_overwrite_confirmation(True)
+        dlg.set_current_name(f"syscleaner-report-{datetime.now():%Y%m%d-%H%M}.txt")
+        with_log = Gtk.CheckButton(label=_("Include the log of this session (may contain file names)"))
+        dlg.set_extra_widget(with_log)
+        with_log.show()
+        resp = dlg.run()
+        target, include = dlg.get_filename(), with_log.get_active()
+        dlg.destroy()
+        if resp != Gtk.ResponseType.ACCEPT or not target:
+            return
+        buf = self.log.get_buffer()
+        text = report.build(report.system_info(__version__, LANG), history.load(), report.current_disk(),
+                            log_text=buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False) if include else None)
+        try:
+            Path(target).write_text(text, encoding="utf-8")
+        except OSError as e:
+            _msg(self, Gtk.MessageType.ERROR, _("Could not save the report: {err}").format(err=e))
+        else:
+            self.write(_("Report saved: {path}").format(path=target) + "\n", "ok")
 
     def is_busy(self) -> bool:
         return self._busy or self.disk_tab._scanning
@@ -787,9 +816,16 @@ class MainWindow(Gtk.Window):
         if not self.estimates:
             self.total_lbl.set_text("")
             return
-        tot = sum(self.estimates[i] for i in self.sel_ids() if self.estimates.get(i))
-        self.total_lbl.set_markup(_("Estimated to free for the selection: <b>{size}</b> (approximate)").format(
-            size=fmt_size(tot)))
+        sel = self.sel_ids()
+        tot = sum(self.estimates[i] for i in sel if self.estimates.get(i))
+        unknown = self.without_estimate(sel)
+        text = (_("Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate")
+                if unknown else _("Estimated to free for the selection: <b>{size}</b> (approximate)"))
+        self.total_lbl.set_markup(text.format(size=fmt_size(tot), n=unknown))
+
+    def without_estimate(self, ids) -> int:
+        """How many of these cleaning tasks have no size estimate (read-only inspection tasks never have one)."""
+        return sum(1 for i in ids if self.by_id[i].group not in READONLY_GROUPS and self.estimates.get(i) is None)
 
     def refresh_sizes(self):
         for grp in self.store:
@@ -884,6 +920,9 @@ class MainWindow(Gtk.Window):
             if any(known):
                 lines.append(_("Estimated to free about {size} (from the last preview).").format(
                     size=fmt_size(sum(v or 0 for v in known))))
+                unknown = self.without_estimate([t.id for t in tasks])
+                if unknown:
+                    lines.append(_("{n} of the selected tasks have no size estimate.").format(n=unknown))
             else:
                 lines.append(_("No size estimate yet. Tip: run “Preview” first."))
         if any(t.root for t in tasks):
@@ -943,7 +982,7 @@ class MainWindow(Gtk.Window):
                 size=fmt_size(freed), elapsed=took) + "\n", "ok")
             history.add(history.make_record("gui", self._run.get("ids", []), freed,
                                             time.monotonic() - self._run["t0"], not self._rc_bad,
-                                            self.runner.stopped))
+                                            self.runner.stopped, free_before=self.free_before, free_after=free))
             self.history_tab.reload()
             self.estimates.clear()
             self.refresh_sizes()
@@ -979,12 +1018,23 @@ class MainWindow(Gtk.Window):
         tm = Gtk.Entry(text="04:30", width_chars=6)
         row.pack_start(tm, False, False, 0)
         area.pack_start(row, False, False, 0)
+        notify_row = Gtk.Box(spacing=8)
+        notify_chk = Gtk.CheckButton(label=_("Notify me when a scheduled run finishes"))
+        notify_chk.set_active(bool(self.cfg.get("schedule_notify", True)))
+        notify_row.pack_start(notify_chk, True, True, 0)
+        test_btn = Gtk.Button(label=_("Test notification"))
+        notify_row.pack_start(test_btn, False, False, 0)
+        area.pack_start(notify_row, False, False, 0)
+        test_lbl = Gtk.Label(xalign=0, wrap=True)
+        area.pack_start(test_lbl, False, False, 0)
+
+        test_btn.connect("clicked", lambda *_a: test_lbl.set_text(self.test_notification()))
         area.pack_start(Gtk.Label(xalign=0, wrap=True, label=_(
             "Runs as root via systemd with low priority; logs: journalctl -u syscleaner. "
             "Dangerous tasks are never scheduled.")), False, False, 0)
         dlg.show_all()
         resp = dlg.run()
-        idx, hhmm = combo.get_active(), tm.get_text().strip()
+        idx, hhmm, notify_on = combo.get_active(), tm.get_text().strip(), notify_chk.get_active()
         dlg.destroy()
         if resp == 1:
             if not ids:
@@ -995,11 +1045,19 @@ class MainWindow(Gtk.Window):
                 return
             user = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name
             freq = list(schedule.FREQS)[idx]
-            self.run_root_script(schedule.install_script(ids, freq, hhmm.zfill(5), user), _("Enabling schedule"))
+            self.cfg["schedule_notify"] = notify_on
+            settings.save(self.cfg)
+            self.run_root_script(schedule.install_script(ids, freq, hhmm.zfill(5), user, notify=notify_on, lang=LANG),
+                                 _("Enabling schedule"))
         elif resp == 2:
             self.run_root_script(schedule.uninstall_script(), _("Disabling schedule"))
         elif resp == 3:
             self.run_root_script(schedule.run_now_script(), _("Running the schedule now"))
+
+    def test_notification(self) -> str:
+        """Show a sample notification as the current user; returns the text for the dialog."""
+        why = notify.send(_("SysCleaner: scheduled cleanup finished"), _("This is how the notification will look."))
+        return notify.reason_text(why) if why else _("Notification sent.")
 
     def run_root_script(self, script, title):
         self.set_busy(True)

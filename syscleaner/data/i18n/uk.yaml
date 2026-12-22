@@ -177,6 +177,26 @@ ui:
   APT repository: Репозиторій APT
   Preferences: Налаштування
   'Installed via APT? Update with: sudo apt update && sudo apt upgrade': 'Встановлено через APT? Оновіть командою: sudo apt update && sudo apt upgrade'
+  'Could not save the report: {err}': 'Не вдалося зберегти звіт: {err}'
+  'Estimated to free for the selection: <b>{size}</b> (approximate), {n} without an estimate': 'Оцінка обсягу, що звільниться для вибраного: <b>{size}</b> (приблизно), без оцінки: {n}'
+  Export report…: Експорт звіту…
+  Freed about {size} ({count} tasks, {elapsed}).: 'Звільнено близько {size} (завдань: {count}, {elapsed}).'
+  Include the log of this session (may contain file names): Додати журнал цього сеансу (може містити імена файлів)
+  Notification sent.: Сповіщення надіслано.
+  Notify me when a scheduled run finishes: Сповіщати, коли запуск за розкладом завершиться
+  'Report saved: {path}': 'Звіт збережено: {path}'
+  Save: Зберегти
+  Save report: Зберегти звіт
+  'Some tasks failed. Details: journalctl -u syscleaner': 'Частина завдань завершилася помилкою. Подробиці: journalctl -u syscleaner'
+  'SysCleaner: scheduled cleanup finished': 'SysCleaner: планове очищення завершено'
+  'SysCleaner: scheduled cleanup had problems': 'SysCleaner: планове очищення пройшло з проблемами'
+  Test notification: Перевірити сповіщення
+  The notification could not be shown.: Не вдалося показати сповіщення.
+  The user was not found.: Користувача не знайдено.
+  There is no logged-in desktop session to notify.: Немає відкритого сеансу робочого столу, якому можна показати сповіщення.
+  This is how the notification will look.: Ось так виглядатиме сповіщення.
+  notify-send is not installed (package libnotify-bin).: notify-send не встановлено (пакет libnotify-bin).
+  '{n} of the selected tasks have no size estimate.': Для {n} вибраних завдань немає оцінки розміру.
 groups:
   clean: 🧹 Система та пакети
   browsers: 🌐 Браузери

@@ -50,6 +50,20 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(recs[-1]["tasks"], ["t29"])                                   # newest survives
         self.assertLess(len(recs), 30)
 
+    def test_free_space_before_and_after(self):
+        history.add(history.make_record("gui", ["tmp"], 100, 1, True, free_before=1000, free_after=1100))
+        history.add(history.make_record("gui", ["tmp"], 0, 1, True, free_before=0, free_after=0))   # zero is a real value
+        history.add(history.make_record("gui", ["tmp"], 0, 1, True))                                # older style: unknown
+        a, b, c = history.load()
+        self.assertEqual((a["free_before"], a["free_after"]), (1000, 1100))
+        self.assertEqual((b["free_before"], b["free_after"]), (0, 0))
+        self.assertEqual((c["free_before"], c["free_after"]), (None, None))
+        p = history.path()
+        with open(p, "a", encoding="utf-8") as f:
+            f.write('{"ts": "2026-01-01T00:00:00+00:00", "free_before": "x", "free_after": -5}\n')
+        self.assertEqual(history.load()[-1]["free_before"], None)                                   # damaged values are dropped
+        self.assertEqual(history.load()[-1]["free_after"], None)
+
     def test_history_of_another_home_and_ownership_hand_over(self):
         with helpers.temp_dir() as home:
             ok = history.add(history.make_record("schedule", ["tmp"], 1, 1, True), home=home,

@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import stat
 import subprocess
 import unittest
@@ -42,6 +44,29 @@ class ScriptTests(unittest.TestCase):
 
     def test_labels_and_calendar_are_in_step(self):
         self.assertEqual(len(schedule.FREQ_NAMES), len(schedule.FREQS))
+
+
+class NotifyAndLanguageTests(unittest.TestCase):
+    @staticmethod
+    def config_of(script):
+        return json.loads(re.search(r"schedule\.json <<'SYSCLEANER_EOF'\n(.*?)\nSYSCLEANER_EOF", script, re.S).group(1))
+
+    def test_notify_flag_is_stored_for_the_root_job(self):
+        on = schedule.install_script(["tmp"], "Daily", "04:30", "anna", notify=True, lang="ru")
+        off = schedule.install_script(["tmp"], "Daily", "04:30", "anna")
+        self.assertEqual(self.config_of(on), {"user": "anna", "tasks": ["tmp"], "notify": True})
+        self.assertFalse(self.config_of(off)["notify"])
+
+    def test_the_job_speaks_the_gui_language(self):
+        for lang in ("ru", "uk", "pt_BR", "de"):
+            script = schedule.install_script(["tmp"], "Daily", "04:30", "anna", lang=lang)
+            self.assertIn(f"Environment=SYSCLEANER_LANG={lang}\nExecStart=", script)
+            self.assertEqual(subprocess.run(["bash", "-n", "-c", script]).returncode, 0)
+
+    def test_a_suspicious_language_value_never_reaches_the_unit_file(self):
+        for bad in ("ru; rm -rf /", "", "r u", "русский", "ru\nExecStartPre=/bin/false", None):
+            script = schedule.install_script(["tmp"], "Daily", "04:30", "anna", lang=bad)
+            self.assertNotIn("Environment=", script, repr(bad))
 
 
 class SystemctlTests(unittest.TestCase):
